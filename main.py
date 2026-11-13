@@ -1,6 +1,9 @@
 import tkinter
+from  interface import open_ticket_form
 from tkinter import ttk
 from database import setup_database, open_database
+from employees import add_default_employees
+
 
 
 
@@ -46,7 +49,7 @@ class HelpDeskApp:
         self.dashboard_button = tkinter.Button(
             self.navigation_buttons,
             text="Dashboard",
-            font=("Arial", 1, "bold"),
+            font=("Arial", 11, "bold"),
             bg="white",
             fg="#2563EB",
             relief="flat",
@@ -57,9 +60,9 @@ class HelpDeskApp:
 
         self.dashboard_button.pack(side = "left")
 
-        self.kabana_button = tkinter.Button(
+        self.kanbana_button = tkinter.Button(
             self.navigation_buttons,
-            text= "Kabana Board",
+            text= "Kanban Board",
             font=("Arial", 11),
             bg="white",
             fg="#4B5563",
@@ -69,7 +72,7 @@ class HelpDeskApp:
             pady = 10
         )
 
-        self.kabana_button.pack(side="left")
+        self.kanbana_button.pack(side="left")
 
         self.tickets_button = tkinter.Button(
             self.navigation_buttons,
@@ -99,11 +102,25 @@ class HelpDeskApp:
         )
         self.technicians_button.pack(side="left")
 
+        self.new_ticket_button = tkinter.Button(
+            self.navigation_buttons,
+            text=" + New Ticket",
+            font=("Arial", 11, "bold"),
+            bg="#2563EB",
+            fg="white",
+            relief="flat",
+            borderwidth=0,
+            padx=15,
+            pady=10,
+            command=lambda: open_ticket_form(self.window)
+        )
+        self.new_ticket_button.pack(side="left", padx=10)
 #come back and look at coloring again. Not in love with this  maybe UWW themed???
 
 
-#figure out indentation for large scale project. come back here after looking into this
+
 setup_database()
+add_default_employees()
 window = tkinter.Tk()
 application = HelpDeskApp(window)
 
