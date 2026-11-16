@@ -56,7 +56,7 @@ def get_employees():
     return employee_list
 
 def get_technicians():
-    connection = open_database
+    connection = open_database()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -66,5 +66,5 @@ def get_technicians():
     """)
 
     technician_list = cursor.fetchall()
-    connection.close
+    connection.close()
     return technician_list

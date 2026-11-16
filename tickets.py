@@ -2,6 +2,8 @@
 
 import random
 from database import open_database
+
+
 def generate_ticket_number(cursor):
     ticket_number = random.randint(1000000, 9999999)
 
@@ -16,7 +18,7 @@ def generate_ticket_number(cursor):
             "SELECT ticket_number FROM tickets WHERE ticket_number = ?",
             (ticket_number,)
         )
-        return ticket_number
+    return ticket_number
 
 #saving process
     
@@ -28,7 +30,7 @@ def save_ticket(category_id, description, reporter_id, technician_id, priority, 
     if status not in ["Open", "In Progress", "Waiting", "Resolved"]:
         raise ValueError("Invalid Ticket Status.")
 
-    connection = open_database
+    connection = open_database()
 
     try:
         cursor = connection.cursor()
@@ -58,4 +60,33 @@ def save_ticket(category_id, description, reporter_id, technician_id, priority, 
 
     finally:
         connection.close()
-        
+
+#Save the tickets on main screen
+
+def get_all_tickets():
+    connection = open_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+    Select
+        tickets.ticket_number,
+        issue_categories.category_name,
+        tickets.description,
+        reporter.employee_name,
+        technician.employee_name,
+        tickets.priority,
+        tickets.status
+    FROM tickets
+    JOIN issue_categories
+        ON tickets.category_id = issue_categories.category_id
+    JOIN employees AS reporter
+        ON tickets.reporting_employee_id = reporter.employee_id
+    LEFT JOIN employees AS technician
+        ON tickets.assigned_technician_id = technician.employee_id
+    ORDER BY tickets.ticket_id DESC
+""")
+
+    tickets = cursor.fetchall()
+    connection.close()
+
+    return tickets

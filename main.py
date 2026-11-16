@@ -1,5 +1,5 @@
 import tkinter
-from  interface import open_ticket_form
+from  interface import open_ticket_form, open_all_tickets
 from tkinter import ttk
 from database import setup_database, open_database
 from employees import add_default_employees
@@ -83,7 +83,8 @@ class HelpDeskApp:
             relief="flat",
             borderwidth=0,
             padx = 12,
-            pady = 10
+            pady = 10,
+            command=lambda: open_all_tickets(self.window)
         )
         self.tickets_button.pack(side="left")
 
