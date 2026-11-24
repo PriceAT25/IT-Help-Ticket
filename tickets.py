@@ -63,7 +63,7 @@ def save_ticket(category_id, description, reporter_id, technician_id, priority, 
 
 #Save the tickets on main screen
 
-def get_all_tickets():
+def get_all_tickets(search_text=""):
     connection = open_database()
     cursor = connection.cursor()
 
@@ -83,10 +83,41 @@ def get_all_tickets():
         ON tickets.reporting_employee_id = reporter.employee_id
     LEFT JOIN employees AS technician
         ON tickets.assigned_technician_id = technician.employee_id
+    WHERE
+        CAST(tickets.ticket_number AS TEXT) LIKE :search_term
+        OR issue_categories.category_name LIKE :search_term
+        OR tickets.description LIKE :search_term
+        OR reporter.employee_name LIKE :search_term
+        OR technician.employee_name LIKE :search_term
     ORDER BY tickets.ticket_id DESC
-""")
+""", {
+    "search_term": f"%{search_text}%"
+})
 
     tickets = cursor.fetchall()
     connection.close()
 
+    return tickets
+
+def get_tickets_by_status(status):
+    connection = open_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        Select
+            tickets.ticket_number,
+            issue_categories.category_name,
+            tickets.description,
+            tickets.priority
+        FROM tickets
+        JOIN issue_categories
+            ON tickets.category_id = issue_categories.category_id
+        WHERE tickets.status = :status
+        ORDER BY ticket_id DESC
+    """, {
+        "status": status
+    })
+
+    tickets = cursor.fetchall()
+    connection.close()
     return tickets

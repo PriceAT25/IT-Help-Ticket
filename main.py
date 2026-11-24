@@ -1,5 +1,5 @@
 import tkinter
-from  interface import open_ticket_form, open_all_tickets
+from  interface import open_ticket_form, open_all_tickets, open_kanban_board
 from tkinter import ttk
 from database import setup_database, open_database
 from employees import add_default_employees
@@ -69,7 +69,8 @@ class HelpDeskApp:
             relief = "flat",
             borderwidth=0,
             padx = 12,
-            pady = 10
+            pady = 10,
+            command=lambda: open_kanban_board(self.window)
         )
 
         self.kanbana_button.pack(side="left")

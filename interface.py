@@ -5,7 +5,7 @@
 import tkinter
 from database import open_database
 from employees import get_employees, get_technicians
-from tickets import save_ticket, get_all_tickets
+from tickets import save_ticket, get_all_tickets, get_tickets_by_status
 from tkinter import ttk, messagebox
 
 def open_ticket_form(parent):
@@ -247,6 +247,24 @@ def open_all_tickets(parent):
     )
     title.pack(pady=20)
 
+    
+    search_entry = tkinter.Entry(
+        tickets_window,
+        width=40,
+        font=("Arial", 12)
+    )
+    search_entry.pack(padx=25, pady=10, anchor="w")
+
+    def load_tickets():
+        for row in ticket_table.get_children():
+            ticket_table.delete(row)
+        search_text = search_entry.get()
+        tickets = get_all_tickets(search_text)
+        for ticket in tickets:
+            ticket_table.insert("", "end", values=ticket)
+
+
+
     columns = (
         "Ticket Number",
         "Category",
@@ -288,10 +306,150 @@ def open_all_tickets(parent):
         pady=20
     )
 
-    tickets = get_all_tickets()
-    for ticket in tickets:
-        ticket_table.insert(
-            "",
-            "end",
-            values=ticket
+    search_entry.bind("<Return>", lambda event: load_tickets())
+    load_tickets()
+
+#come back for board size/color
+def open_kanban_board(parent):
+    kanban_window = tkinter.Toplevel(parent)
+    kanban_window.title("Kanban Board")
+    kanban_window.geometry("1200x700")
+    kanban_window.configure(bg="#F4F6F9")
+
+    title = tkinter.Label(
+        kanban_window,
+        text="Kanban Board",
+        font=("Arial", 20, "bold"),
+        bg="#F4F6F9",
+        fg="#1F2937"
+    )
+    title.pack(pady=20)
+
+    board_frame = tkinter.Frame(
+        kanban_window,
+        bg="#F4F6F9"
+
+    )
+    board_frame.pack(fill="both", expand=True, padx=20, pady=10)
+    open_column = tkinter.Frame(
+        board_frame,
+        bg="white",
+        relief="solid",
+        borderwidth=1
+    )
+    open_column.pack(side="left", fill="both", expand=True, padx=5)
+
+    open_label = tkinter.Label(
+        open_column,
+        text="Open",
+        font=("Arial", 13, "bold"),
+        bg="white",
+        fg="#1F2937"
+    )
+    open_label.pack(pady=15)
+
+    open_tickets = get_tickets_by_status("Open")
+    for ticket in open_tickets:
+        ticket_label = tkinter.Label(
+            open_column,
+            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+            font=("Arial", 10),
+            bg="white",
+            fg="#1F2937",
+            wraplength=230,
+            justify="left"
         )
+        ticket_label.pack(fill="x", padx=10, pady=5)
+
+
+    progress_column = tkinter.Frame(
+        board_frame,
+        bg="white",
+        relief="solid",
+        borderwidth=1
+    )
+    progress_column.pack(side="left", fill="both", expand=True, padx=5)
+    progress_label = tkinter.Label(
+        progress_column,
+        text="In Progress",
+        font=("Arial", 13, "bold"),
+        bg="white",
+        fg="#1F2937"
+    )
+    progress_label.pack(pady=15)
+
+    progress_tickets = get_tickets_by_status("In Progress")
+    for ticket in progress_tickets:
+        ticket_label = tkinter.Label(
+            progress_column,
+            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+            font=("Arial", 10),
+            bg="white",
+            fg="#1F2937",
+            wraplength=230,
+            justify="left"
+        )
+        ticket_label.pack(fill="x", padx=10, pady=5)
+        
+
+    waiting_column = tkinter.Frame(
+        board_frame,
+        bg="white",
+        relief="solid",
+        borderwidth=1
+    )
+    waiting_column.pack(side="left", fill="both", expand=True, padx=5)
+    waiting_label = tkinter.Label(
+        waiting_column,
+        text="Waiting",
+        font=("Arial", 13, "bold"),
+        bg="white",
+        fg="#1F2937"
+    )
+    waiting_label.pack(pady=15)
+
+    waiting_tickets = get_tickets_by_status("Waiting")
+
+    for ticket in waiting_tickets:
+        ticket_label = tkinter.Label(
+            waiting_column,
+            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+            font=("Arial", 10),
+            bg="white",
+            fg="#1F2937",
+            wraplength=230,
+            justify="left"
+        )
+        ticket_label.pack(fill="x", padx=10, pady=5)
+        
+
+    resolved_column = tkinter.Frame(
+        board_frame,
+        bg="white",
+        relief="solid",
+        borderwidth=1
+    )
+    resolved_column.pack(side="left", fill="both", expand=True, padx=5)
+
+    resolved_label = tkinter.Label(
+        resolved_column,
+        text="Resolved",
+        font=("Arial", 13, "bold"),
+        bg="white",
+        fg="#1F2937"
+    )
+    resolved_label.pack(pady=15)
+
+    resolved_tickets = get_tickets_by_status("Resolved")
+
+    for ticket in resolved_tickets:
+         ticket_label = tkinter.Label(
+            resolved_column,
+            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+            font=("Arial", 10),
+            bg="white",
+            fg="#1F2937",
+            wraplength=230,
+            justify="left"
+        )
+    ticket_label.pack(fill="x", padx=10, pady=5)
