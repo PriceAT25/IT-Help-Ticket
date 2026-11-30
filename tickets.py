@@ -121,3 +121,20 @@ def get_tickets_by_status(status):
     tickets = cursor.fetchall()
     connection.close()
     return tickets
+
+def get_ticket_counts():
+    connection = open_database()
+    cursor = connection.cursor()
+    cursor.execute("""
+        SELECT
+            COUNT(*),
+            SUM(CASE WHEN status = 'Open' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN status = 'Waiting' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END)
+        FROM tickets
+    """)
+
+    counts = cursor.fetchone()
+    connection.close
+    return counts

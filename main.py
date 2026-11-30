@@ -2,6 +2,7 @@ import tkinter
 from  interface import open_ticket_form, open_all_tickets, open_kanban_board
 from tkinter import ttk
 from database import setup_database, open_database
+from tickets import get_ticket_counts
 from employees import add_default_employees
 
 
@@ -20,6 +21,7 @@ class HelpDeskApp:
         self.window.resizable(True, True)
 
         self.create_layout()
+        self.load_dashboard_count()
         
 
     def create_layout(self):
@@ -30,6 +32,169 @@ class HelpDeskApp:
         )
         self.navigation_bar.pack(fill="x")
         self.navigation_bar.pack_propagate(False)
+
+        self.dashboard_frame = tkinter.Frame(
+            self.window,
+            bg="#F4F6F9"
+        )
+        self.dashboard_frame.pack(fill="both", expand=True)
+
+        self.dashboard_title = tkinter.Label(
+            self.dashboard_frame,
+            text="Dashboard",
+            font=("Arial", 22, "bold"),
+            bg="#F4F6F9",
+            fg="#1F2937"
+        )
+        self.dashboard_title.pack(anchor="w", padx=30, pady=25)
+        self.status_frame = tkinter.Frame(
+            self.dashboard_frame,
+            bg="#F4F6F9"
+        )
+        self.status_frame.pack(fill="x", padx=30, pady=10)
+
+        self.total_tickets_card = tkinter.Frame(
+            self.status_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1,
+            padx=20,
+            pady=20
+        )
+        self.total_tickets_card.pack(side="left", fill="both", expand=True, padx=5)
+
+        self.total_tickets_label = tkinter.Label(
+            self.total_tickets_card,
+            text="Total Tickets",
+            font=("Arial", 11, "bold"),
+            bg="white",
+            fg="#4B5563"
+        )
+        self.total_tickets_label.pack(anchor="w")
+
+        self.total_tickets_value = tkinter.Label(
+            self.total_tickets_card,
+            text="0",
+            font=("Arial", 24, "bold"),
+            bg="white",
+            fg="#1F2937"
+        )
+
+        self.total_tickets_value.pack(anchor="w", pady=(10,0))
+
+        self.open_tickets_card = tkinter.Frame(
+            self.status_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1,
+            padx=20,
+            pady=20
+        )
+        self.open_tickets_card.pack(side="left", fill="both", expand=True, padx=5)
+
+        self.open_tickets_label = tkinter.Label(
+            self.open_tickets_card,
+            text="Open Tickets",
+            font=("Arial", 11, "bold"), 
+            bg="white",
+            fg="#4B5563"
+        )
+        self.open_tickets_label.pack(anchor="w")
+
+        self.open_tickets_value = tkinter.Label(
+            self.open_tickets_card,
+            text="0",
+            font=("Arial", 24, "bold"),
+            bg="white",
+            fg= "#1F2937"
+        )
+        self.open_tickets_value.pack(anchor="w", pady=(10,0))
+
+        self.progress_tickets_card = tkinter.Frame(
+            self.status_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1,
+            padx=20,
+            pady=20
+        )
+        self.progress_tickets_card.pack(side="left", fill="both", expand=True, padx=5)
+
+        self.progress_tickets_label = tkinter.Label(
+            self.progress_tickets_card,
+            text="In Progress",
+            font=("Arial", 11, "bold"),
+            bg="white",
+            fg="#4B5563"
+        )
+        self.progress_tickets_label.pack(anchor="w")
+
+        self.progress_tickets_value = tkinter.Label(
+            self.progress_tickets_card,
+            text="0",
+            font=("Arial", 24, "bold"),
+            bg="white",
+            fg="#1F2937"
+        )
+        self.progress_tickets_value.pack(anchor="w", pady=(10, 0))
+
+
+        self.waiting_tickets_card=tkinter.Frame(
+            self.status_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1,
+            padx=20,
+            pady=20
+        )
+        self.waiting_tickets_card.pack(side="left", fill="both", expand=True, padx=5)
+
+        self.waiting_tickets_label = tkinter.Label(
+            self.waiting_tickets_card,
+            text="Waiting",
+            font=("Arial", 11, "bold"),
+            bg="white",
+            fg="#4B5563"
+        )
+        self.waiting_tickets_label.pack(anchor="w")
+
+        self.waiting_tickets_value = tkinter.Label(
+            self.waiting_tickets_card,
+            text="0",
+            font=("Arial", 24, "bold"),
+            bg="white",
+            fg="#1F2937"
+            )
+        self.waiting_tickets_value.pack(anchor="w", pady=(10,0))
+
+        self.resolved_tickets_card = tkinter.Frame(
+            self.status_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1,
+            padx=20,
+            pady=20
+        )
+        self.resolved_tickets_card.pack(side="left", fill="both", expand=True, padx=5)
+
+        self.resolved_tickets_label = tkinter.Label(
+            self.resolved_tickets_card,
+            text="Resolved",
+            font=("Arial", 11, "bold"),
+            bg="white",
+            fg="#4B5563"
+        )
+        self.resolved_tickets_label.pack(anchor="w")
+
+        self.resolved_tickets_value=tkinter.Label(
+            self.resolved_tickets_card,
+            text="0",
+            font=("Arial", 24, "bold"),
+            bg="white",
+            fg="#1F2937"
+        )
+        self.resolved_tickets_value.pack(anchor="w", pady=(10,0))
+
 
         app_title = tkinter.Label(
             self.navigation_bar,
@@ -117,7 +282,15 @@ class HelpDeskApp:
             command=lambda: open_ticket_form(self.window)
         )
         self.new_ticket_button.pack(side="left", padx=10)
-#come back and look at coloring again. Not in love with this  maybe UWW themed???
+
+    def load_dashboard_count(self):
+        counts = get_ticket_counts()
+        self.total_tickets_value.config(text=counts[0])
+        self.open_tickets_value.config(text=counts[1])
+        self.progress_tickets_value.config(text=counts[2])
+        self.waiting_tickets_value.config(text=counts[3])
+        self.resolved_tickets_value.config(text=counts[4])
+  
 
 
 
