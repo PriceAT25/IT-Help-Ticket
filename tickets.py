@@ -136,5 +136,55 @@ def get_ticket_counts():
     """)
 
     counts = cursor.fetchone()
-    connection.close
+    connection.close()
     return counts
+
+def get_ticket_by_number(ticket_number):
+        connection= open_database()
+        cursor = connection.cursor()
+
+        cursor.execute("""
+        SELECT
+            tickets.ticket_number,
+            issue_categories.category_name,
+            tickets.description,
+            reporter.employee_name,
+            COALESCE(technician.employee_name, 'Unassigned'),
+            tickets.priority,
+            tickets.status
+        FROM tickets
+        JOIN issue_categories
+            ON tickets.category_id = issue_categories.category_id
+        JOIN employees AS reporter
+            ON tickets.reporting_employee_id = reporter.employee_id
+        LEFT JOIN employees AS technician
+            ON tickets.assigned_technician_id = technician.employee_id
+        WHERE tickets.ticket_number = ?
+    """, (ticket_number,))
+
+        ticket = cursor.fetchone()
+        connection.close()
+
+        return ticket
+
+def update_ticket(ticket_number, technician_id, priority, status):
+    if priority not in ["Low", "Medium", "High", "Urgent"]:
+        raise ValueError("Invalid Ticket Priority.")
+    if status not in ["Open", "In Progress", "Waiting", "Resolved"]:
+        raise ValueError("Invalid Ticket Status.")
+
+    connection = open_database()
+    
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            UPDATE tickets
+            SET assigned_technician_id = ?,
+                priority = ?,
+                status = ?
+            WHERE ticket_number = ?
+        """, (technician_id, priority, status, ticket_number))
+
+        connection.commit()
+    finally:
+        connection.close()

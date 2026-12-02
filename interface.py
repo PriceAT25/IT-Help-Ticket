@@ -5,7 +5,7 @@
 import tkinter
 from database import open_database
 from employees import get_employees, get_technicians
-from tickets import save_ticket, get_all_tickets, get_tickets_by_status
+from tickets import save_ticket, get_all_tickets, get_tickets_by_status, get_ticket_by_number, update_ticket
 from tkinter import ttk, messagebox
 
 def open_ticket_form(parent):
@@ -232,6 +232,160 @@ def open_ticket_form(parent):
     )
     save_button.pack(pady=20)
 
+def open_ticket_details(parent, ticket_number):
+    ticket = get_ticket_by_number(ticket_number)
+    if ticket is None:
+        messagebox.showerror(
+            "Ticket Not Found.",
+            "Could Not Find This Ticket."
+        )
+        return
+    details_window = tkinter.Toplevel(parent)
+    details_window.title(f"Ticket #{ticket[0]}")
+    details_window.geometry("550x550")
+    details_window.configure(bg="#F4F6F9")
+    details_window.resizable(False, False)
+
+    title = tkinter.Label(
+        details_window,
+        text=f"Ticket #{ticket[0]}",
+        font=("Arial", 20, "bold"),
+        bg="#F4F6F9",
+        fg="#1F2937"
+    )
+    title.pack(pady=20)
+    ticket_fields = [
+        ("Issue Category", ticket[1]),
+        ("Description", ticket[2]),
+        ("Reporting Employee", ticket[3]),
+    ]
+    for field_name, field_value in ticket_fields:
+        field_label = tkinter.Label(
+            details_window,
+            text=field_name,
+            font=("Arial", 10, "bold"),
+            bg = "#F4F6F9",
+            fg="#4B5563"
+        )
+        field_label.pack(anchor="w", padx=40, pady=(10, 2))
+
+        value_label = tkinter.Label(
+            details_window,
+            text=field_value,
+            font=("Arial", 11),
+            bg="white",
+            fg="#1F2937",
+            wraplength=450,
+            justify="left",
+            padx=10,
+            pady=8
+        )
+        value_label.pack(fill="x", padx=40)
+    technician_label = tkinter.Label(
+            details_window,
+            text="Assigned Technician",
+            font=("Arial", 10, "bold"),
+            bg="#F4F6F9",
+            fg="#4B5563"
+    )
+
+    technician_label.pack(anchor="w", padx=40, pady=(10, 2))
+
+    technicians = get_technicians()
+    technician_list = ["Unassigned"] + [
+        technician[1] for technician in technicians
+    ]
+
+    technician_ids = {
+        technician[1]: technician[0] for technician in technicians
+    }
+
+    technician_dropdown = ttk.Combobox(
+        details_window,
+        values=technician_list,
+        state= "readonly",
+        font=("Arial", 11)
+    )
+    technician_dropdown.pack(fill="x", padx=40, ipady=5)
+    technician_dropdown.set(ticket[4])
+
+    priority_label = tkinter.Label(
+        details_window,
+        text="Priority",
+        font=("Arial", 10, "bold"),
+        bg="#F4F6F9",
+        fg="#4B5563"
+    )
+
+    priority_label.pack(anchor="w", padx=40,pady=(10,2))
+
+    priority_dropdown = ttk.Combobox(
+        details_window,
+        values=["Low", "Medium", "High", "Urgent"],
+        state="readonly",
+        font=("Arial", 11)
+    )
+    priority_dropdown.pack(fill="x", padx=40, ipady=5)
+
+    priority_dropdown.set(ticket[5])
+
+    status_label = tkinter.Label(
+        details_window,
+        text="Status", 
+        font=("Arial", 10, "bold"),
+        bg="#F4F6F9",
+        fg="#4B5563"
+    )
+    status_label.pack(anchor="w", padx=40, pady=(10,2))
+
+    status_dropdown = ttk.Combobox(
+        details_window,
+        values=["Open", "In Progress", "Waiting", "Resolved"],
+        state="readonly",
+        font=("Arial", 11)
+    )
+    status_dropdown.pack(fill="x", padx=40, ipady=5)
+    status_dropdown.set(ticket[6])
+
+    def save_changes():
+        technician = technician_dropdown.get()
+        if technician=="Unassigned":
+            technician_id = None
+        else:
+            technician_id = technician_ids[technician]
+
+        try:
+            update_ticket(
+                ticket_number,
+                technician_id,
+                priority_dropdown.get(),
+                status_dropdown.get()
+            )
+        except ValueError as error:
+            messagebox.showerror("Invalid Ticket", str(error))
+
+        else:
+            messagebox.showinfo(
+                "Changes Have Been Saved",
+                "Ticket Updated Successfully"
+            )
+            details_window.destroy()
+
+    save_button = tkinter.Button(
+        details_window,
+        text="Save Changes",
+        font=("Arial", 11, "bold"),
+        bg="#2563EB", 
+        fg="white",
+        relief="flat",
+        padx=20,
+        pady=10,
+        command=save_changes
+    )
+    save_button.pack(pady=20)
+
+
+
 def open_all_tickets(parent):
     tickets_window = tkinter.Toplevel(parent)
     tickets_window.title("All Tickets")
@@ -357,7 +511,14 @@ def open_kanban_board(parent):
             bg="white",
             fg="#1F2937",
             wraplength=230,
-            justify="left"
+            justify="left",
+            cursor="hand2"
+        )
+        ticket_label.bind(
+            "<Button-1>",
+            lambda event, number=ticket[0]: open_ticket_details(
+                kanban_window, number
+            )
         )
         ticket_label.pack(fill="x", padx=10, pady=5)
 
@@ -387,8 +548,15 @@ def open_kanban_board(parent):
             bg="white",
             fg="#1F2937",
             wraplength=230,
-            justify="left"
+            justify="left",
+            cursor="hand2"
         )
+        ticket_label.bind(
+                    "<Button-1>",
+                    lambda event, number=ticket[0]: open_ticket_details(
+                        kanban_window, number
+                    )
+                )
         ticket_label.pack(fill="x", padx=10, pady=5)
         
 
@@ -418,8 +586,15 @@ def open_kanban_board(parent):
             bg="white",
             fg="#1F2937",
             wraplength=230,
-            justify="left"
+            justify="left",
+            cursor="hand2"
         )
+        ticket_label.bind(
+                    "<Button-1>",
+                    lambda event, number=ticket[0]: open_ticket_details(
+                        kanban_window, number
+                    )
+                )
         ticket_label.pack(fill="x", padx=10, pady=5)
         
 
@@ -450,6 +625,13 @@ def open_kanban_board(parent):
             bg="white",
             fg="#1F2937",
             wraplength=230,
-            justify="left"
+            justify="left",
+            cursor="hand2"
         )
+         ticket_label.bind(
+                     "<Button-1>",
+                     lambda event, number=ticket[0]: open_ticket_details(
+                         kanban_window, number
+                     )
+                 )
     ticket_label.pack(fill="x", padx=10, pady=5)
