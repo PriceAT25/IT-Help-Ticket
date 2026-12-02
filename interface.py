@@ -8,7 +8,7 @@ from employees import get_employees, get_technicians
 from tickets import save_ticket, get_all_tickets, get_tickets_by_status, get_ticket_by_number, update_ticket
 from tkinter import ttk, messagebox
 
-def open_ticket_form(parent):
+def open_ticket_form(parent, refresh_dashboard=None):
     ticket_window = tkinter.Toplevel(parent)
     ticket_window.title("Create New Ticket")
     ticket_window.geometry("550x700")
@@ -213,6 +213,8 @@ def open_ticket_form(parent):
                 "Ticket Saved",
                 f"Ticket #{ticket_number} was created successfully!"
             )
+            if refresh_dashboard:
+                refresh_dashboard()
             ticket_window.destroy()
 
         except ValueError as error:
@@ -232,7 +234,7 @@ def open_ticket_form(parent):
     )
     save_button.pack(pady=20)
 
-def open_ticket_details(parent, ticket_number):
+def open_ticket_details(parent, ticket_number, refresh_dashboard=None, refresh_kanban=None, refresh_all_tickets=None):
     ticket = get_ticket_by_number(ticket_number)
     if ticket is None:
         messagebox.showerror(
@@ -369,6 +371,12 @@ def open_ticket_details(parent, ticket_number):
                 "Changes Have Been Saved",
                 "Ticket Updated Successfully"
             )
+            if refresh_dashboard:
+                refresh_dashboard()
+            if refresh_kanban:
+                refresh_kanban()
+            if refresh_all_tickets:
+                refresh_all_tickets()
             details_window.destroy()
 
     save_button = tkinter.Button(
@@ -386,7 +394,7 @@ def open_ticket_details(parent, ticket_number):
 
 
 
-def open_all_tickets(parent):
+def open_all_tickets(parent, refresh_dashboard=None):
     tickets_window = tkinter.Toplevel(parent)
     tickets_window.title("All Tickets")
     tickets_window.geometry("1200x700")
@@ -416,6 +424,20 @@ def open_all_tickets(parent):
         tickets = get_all_tickets(search_text)
         for ticket in tickets:
             ticket_table.insert("", "end", values=ticket)
+
+    def open_selected_ticket(event):
+        selected_item = ticket_table.selection()
+
+        if selected_item:
+            ticket = ticket_table.item(selected_item[0], "values")
+            ticket_number = ticket[0]
+
+            open_ticket_details(
+                tickets_window,
+                ticket_number,
+                refresh_dashboard,
+                refresh_all_tickets=load_tickets
+            )
 
 
 
@@ -461,10 +483,11 @@ def open_all_tickets(parent):
     )
 
     search_entry.bind("<Return>", lambda event: load_tickets())
+    ticket_table.bind("<Double-1>", open_selected_ticket)
     load_tickets()
 
 #come back for board size/color
-def open_kanban_board(parent):
+def open_kanban_board(parent, refresh_dashboard=None):
     kanban_window = tkinter.Toplevel(parent)
     kanban_window.title("Kanban Board")
     kanban_window.geometry("1200x700")
@@ -485,153 +508,157 @@ def open_kanban_board(parent):
 
     )
     board_frame.pack(fill="both", expand=True, padx=20, pady=10)
-    open_column = tkinter.Frame(
-        board_frame,
-        bg="white",
-        relief="solid",
-        borderwidth=1
-    )
-    open_column.pack(side="left", fill="both", expand=True, padx=5)
+    def refresh_kanban_board():
+        for widget in board_frame.winfo_children():
+            widget.destroy()
+        open_column = tkinter.Frame(
+            board_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1
+        )
+        open_column.pack(side="left", fill="both", expand=True, padx=5)
 
-    open_label = tkinter.Label(
-        open_column,
-        text="Open",
-        font=("Arial", 13, "bold"),
-        bg="white",
-        fg="#1F2937"
-    )
-    open_label.pack(pady=15)
-
-    open_tickets = get_tickets_by_status("Open")
-    for ticket in open_tickets:
-        ticket_label = tkinter.Label(
+        open_label = tkinter.Label(
             open_column,
-            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
-            font=("Arial", 10),
+            text="Open",
+            font=("Arial", 13, "bold"),
             bg="white",
-            fg="#1F2937",
-            wraplength=230,
-            justify="left",
-            cursor="hand2"
+            fg="#1F2937"
         )
-        ticket_label.bind(
-            "<Button-1>",
-            lambda event, number=ticket[0]: open_ticket_details(
-                kanban_window, number
+        open_label.pack(pady=15)
+
+        open_tickets = get_tickets_by_status("Open")
+        for ticket in open_tickets:
+            ticket_label = tkinter.Label(
+                open_column,
+                text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+                font=("Arial", 10),
+                bg="white",
+                fg="#1F2937",
+                wraplength=230,
+                justify="left",
+                cursor="hand2"
             )
+            ticket_label.bind(
+                "<Button-1>",
+                lambda event, number=ticket[0]: open_ticket_details(
+                    kanban_window, number, refresh_dashboard, refresh_kanban_board
+                )
+            )
+            ticket_label.pack(fill="x", padx=10, pady=5)
+
+
+        progress_column = tkinter.Frame(
+            board_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1
         )
-        ticket_label.pack(fill="x", padx=10, pady=5)
-
-
-    progress_column = tkinter.Frame(
-        board_frame,
-        bg="white",
-        relief="solid",
-        borderwidth=1
-    )
-    progress_column.pack(side="left", fill="both", expand=True, padx=5)
-    progress_label = tkinter.Label(
-        progress_column,
-        text="In Progress",
-        font=("Arial", 13, "bold"),
-        bg="white",
-        fg="#1F2937"
-    )
-    progress_label.pack(pady=15)
-
-    progress_tickets = get_tickets_by_status("In Progress")
-    for ticket in progress_tickets:
-        ticket_label = tkinter.Label(
+        progress_column.pack(side="left", fill="both", expand=True, padx=5)
+        progress_label = tkinter.Label(
             progress_column,
-            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
-            font=("Arial", 10),
+            text="In Progress",
+            font=("Arial", 13, "bold"),
             bg="white",
-            fg="#1F2937",
-            wraplength=230,
-            justify="left",
-            cursor="hand2"
+            fg="#1F2937"
         )
-        ticket_label.bind(
-                    "<Button-1>",
-                    lambda event, number=ticket[0]: open_ticket_details(
-                        kanban_window, number
+        progress_label.pack(pady=15)
+
+        progress_tickets = get_tickets_by_status("In Progress")
+        for ticket in progress_tickets:
+            ticket_label = tkinter.Label(
+                progress_column,
+                text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+                font=("Arial", 10),
+                bg="white",
+                fg="#1F2937",
+                wraplength=230,
+                justify="left",
+                cursor="hand2"
+            )
+            ticket_label.bind(
+                        "<Button-1>",
+                        lambda event, number=ticket[0]: open_ticket_details(
+                            kanban_window, number, refresh_dashboard, refresh_kanban_board
+                        )
                     )
-                )
-        ticket_label.pack(fill="x", padx=10, pady=5)
-        
+            ticket_label.pack(fill="x", padx=10, pady=5)
+            
 
-    waiting_column = tkinter.Frame(
-        board_frame,
-        bg="white",
-        relief="solid",
-        borderwidth=1
-    )
-    waiting_column.pack(side="left", fill="both", expand=True, padx=5)
-    waiting_label = tkinter.Label(
-        waiting_column,
-        text="Waiting",
-        font=("Arial", 13, "bold"),
-        bg="white",
-        fg="#1F2937"
-    )
-    waiting_label.pack(pady=15)
-
-    waiting_tickets = get_tickets_by_status("Waiting")
-
-    for ticket in waiting_tickets:
-        ticket_label = tkinter.Label(
+        waiting_column = tkinter.Frame(
+            board_frame,
+            bg="white",
+            relief="solid",
+            borderwidth=1
+        )
+        waiting_column.pack(side="left", fill="both", expand=True, padx=5)
+        waiting_label = tkinter.Label(
             waiting_column,
-            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
-            font=("Arial", 10),
+            text="Waiting",
+            font=("Arial", 13, "bold"),
             bg="white",
-            fg="#1F2937",
-            wraplength=230,
-            justify="left",
-            cursor="hand2"
+            fg="#1F2937"
         )
-        ticket_label.bind(
-                    "<Button-1>",
-                    lambda event, number=ticket[0]: open_ticket_details(
-                        kanban_window, number
+        waiting_label.pack(pady=15)
+
+        waiting_tickets = get_tickets_by_status("Waiting")
+
+        for ticket in waiting_tickets:
+            ticket_label = tkinter.Label(
+                waiting_column,
+                text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+                font=("Arial", 10),
+                bg="white",
+                fg="#1F2937",
+                wraplength=230,
+                justify="left",
+                cursor="hand2"
+            )
+            ticket_label.bind(
+                        "<Button-1>",
+                        lambda event, number=ticket[0]: open_ticket_details(
+                            kanban_window, number, refresh_dashboard, refresh_kanban_board
+                        )
                     )
-                )
-        ticket_label.pack(fill="x", padx=10, pady=5)
-        
+            ticket_label.pack(fill="x", padx=10, pady=5)
+            
 
-    resolved_column = tkinter.Frame(
-        board_frame,
-        bg="white",
-        relief="solid",
-        borderwidth=1
-    )
-    resolved_column.pack(side="left", fill="both", expand=True, padx=5)
-
-    resolved_label = tkinter.Label(
-        resolved_column,
-        text="Resolved",
-        font=("Arial", 13, "bold"),
-        bg="white",
-        fg="#1F2937"
-    )
-    resolved_label.pack(pady=15)
-
-    resolved_tickets = get_tickets_by_status("Resolved")
-
-    for ticket in resolved_tickets:
-         ticket_label = tkinter.Label(
-            resolved_column,
-            text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
-            font=("Arial", 10),
+        resolved_column = tkinter.Frame(
+            board_frame,
             bg="white",
-            fg="#1F2937",
-            wraplength=230,
-            justify="left",
-            cursor="hand2"
+            relief="solid",
+            borderwidth=1
         )
-         ticket_label.bind(
-                     "<Button-1>",
-                     lambda event, number=ticket[0]: open_ticket_details(
-                         kanban_window, number
-                     )
-                 )
-    ticket_label.pack(fill="x", padx=10, pady=5)
+        resolved_column.pack(side="left", fill="both", expand=True, padx=5)
+
+        resolved_label = tkinter.Label(
+            resolved_column,
+            text="Resolved",
+            font=("Arial", 13, "bold"),
+            bg="white",
+            fg="#1F2937"
+        )
+        resolved_label.pack(pady=15)
+
+        resolved_tickets = get_tickets_by_status("Resolved")
+
+        for ticket in resolved_tickets:
+            ticket_label = tkinter.Label(
+                resolved_column,
+                text=f"#{ticket[0]} - {ticket[1]}\n{ticket[2]}\nPriority: {ticket[3]}",
+                font=("Arial", 10),
+                bg="white",
+                fg="#1F2937",
+                wraplength=230,
+                justify="left",
+                cursor="hand2"
+            )
+            ticket_label.bind(
+                        "<Button-1>",
+                        lambda event, number=ticket[0]: open_ticket_details(
+                            kanban_window, number, refresh_dashboard, refresh_kanban_board
+                        )
+                    )
+            ticket_label.pack(fill="x", padx=10, pady=5)
+    refresh_kanban_board()

@@ -235,7 +235,7 @@ class HelpDeskApp:
             borderwidth=0,
             padx = 12,
             pady = 10,
-            command=lambda: open_kanban_board(self.window)
+            command=lambda: open_kanban_board(self.window, self.load_dashboard_count)
         )
 
         self.kanbana_button.pack(side="left")
@@ -250,7 +250,7 @@ class HelpDeskApp:
             borderwidth=0,
             padx = 12,
             pady = 10,
-            command=lambda: open_all_tickets(self.window)
+            command=lambda: open_all_tickets(self.window, self.load_dashboard_count)
         )
         self.tickets_button.pack(side="left")
 
@@ -279,7 +279,7 @@ class HelpDeskApp:
             borderwidth=0,
             padx=15,
             pady=10,
-            command=lambda: open_ticket_form(self.window)
+            command=lambda: open_ticket_form(self.window, self.load_dashboard_count)
         )
         self.new_ticket_button.pack(side="left", padx=10)
 
