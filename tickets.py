@@ -139,6 +139,49 @@ def get_ticket_counts():
     connection.close()
     return counts
 
+def get_recent_tickets():
+    connection = open_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            tickets.ticket_number,
+            issue_categories.category_name,
+            technician.employee_name,
+            tickets.priority,
+            tickets.status
+        FROM tickets
+        JOIN issue_categories
+            ON tickets.category_id = issue_categories.category_id
+        LEFT JOIN employees AS technician
+            ON tickets.assigned_technician_id = technician.employee_id
+        ORDER BY tickets.ticket_id DESC
+        LIMIT 5
+        """)
+    tickets = cursor.fetchall()
+    connection.close()
+
+    return tickets
+
+
+def get_ticket_priority_counts():
+    connection = open_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            SUM(CASE WHEN priority = 'Urgent' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN priority = 'High' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN priority = 'Medium' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN priority = 'Low' THEN 1 ELSE 0 END)
+        FROM tickets
+    """)
+
+    counts = cursor.fetchone()
+    connection.close()
+    return counts
+
+
 def get_ticket_by_number(ticket_number):
         connection= open_database()
         cursor = connection.cursor()
